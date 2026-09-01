@@ -9,7 +9,8 @@
     "allow": []
   },
   "enableAllProjectMcpServers": true,
-  "enabledMcpjsonServers": ["sequential-thinking"],
-  "outputStyle": "Concise & Efficient",
+  "enabledMcpjsonServers": [
+    "sequential-thinking"
+  ],
   "plansDirectory": "./plans/"
 }
