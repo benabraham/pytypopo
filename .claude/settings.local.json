@@ -1,7 +1,7 @@
 {
   "env": {
     "CLAUDE_TTS": "1",
-    "CLAUDE_TTS_VOICE": "af_heart",
+    "CLAUDE_TTS_VOICE": "female, young adult, low pitch, australian accent",
     "CLAUDE_TTS_SPEED": "1.2",
     "CLAUDE_CODE_TASK_LIST_ID": "pytypopo"
   },
