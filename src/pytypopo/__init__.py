@@ -4,15 +4,14 @@ pytypopo - Multilingual typography fixer
 Python port of typopo (https://github.com/surfinzap/typopo/)
 """
 
-__version__ = "3.1.0+py1"
+__version__ = "3.2.0+py0"
 
 from pytypopo.locale import get_locale
 from pytypopo.modules.punctuation import (
     fix_dash,
-    fix_double_quotes,
     fix_ellipsis,
     fix_period,
-    fix_single_quotes,
+    fix_quotes,
 )
 from pytypopo.modules.symbols import (
     fix_copyrights,
@@ -104,11 +103,10 @@ def fix_typos(
     text = fix_spaces(text, loc)
 
     # Step 5: Fix punctuation
-    # Order: periods, dashes, double quotes, single quotes
+    # Order: periods, dashes, quotes (double and single quotes, primes, apostrophes in one pass)
     text = fix_period(text, loc)
     text = fix_dash(text, loc)
-    text = fix_double_quotes(text, loc)
-    text = fix_single_quotes(text, loc)
+    text = fix_quotes(text, loc)
 
     # Step 6: Fix symbols
     # Order follows typopo.js: multiplication, section, copyrights,
