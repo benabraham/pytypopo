@@ -5,10 +5,19 @@ Port of tests/integration/typopo.test.js from typopo.
 Tests the main fix_typos() function with full processing pipeline.
 """
 
+import re
+
 import pytest
 
 from pytypopo import fix_typos
 from pytypopo.const import ELLIPSIS, NBSP
+from tests.conftest import parametrize_locales, t, transform_test_set
+from tests.punctuation.quotes.helpers import transform_double_quote_set
+from tests.punctuation.quotes.test_apostrophes import APOSTROPHES_SET
+from tests.punctuation.quotes.test_leftovers import LEFTOVERS_SET
+from tests.punctuation.quotes.test_pairs import PAIRS_SET
+from tests.punctuation.quotes.test_primes import PRIMES_SET
+from tests.punctuation.quotes.test_surroundings import SURROUNDINGS_SET
 
 # All supported locales
 ALL_LOCALES = ["en-us", "de-de", "cs", "sk", "rue"]
@@ -24,7 +33,7 @@ INTERNAL_VARIABLES_TESTS = {
 }
 
 
-# Module combinations: tests that ellipsis and bracket spacing work together
+# Module combinations: tests that ellipsis, bracket spacing and quotes work together
 MODULE_COMBINATIONS_TESTS = {
     # Ellipsis in brackets
     "quote [...]with parts left out": f"quote [{ELLIPSIS}] with parts left out",
@@ -34,6 +43,8 @@ MODULE_COMBINATIONS_TESTS = {
     "quote [ ..... ] with parts left out": f"quote [{ELLIPSIS}] with parts left out",
     # Ellipsis character variant
     f"quote[{ELLIPSIS}] with parts left out": f"quote [{ELLIPSIS}] with parts left out",
+    # Single quotes + double quotes
+    f"{t.ooq}Sentence {t.oiq}quoted fragment.{t.ciq}{t.coq}": f"{t.ooq}Sentence {t.oiq}quoted fragment{t.ciq}.{t.coq}",
 }
 
 
@@ -93,9 +104,9 @@ EXCEPTION_TESTS = {
 # The apostrophe ' (U+2019 RIGHT SINGLE QUOTATION MARK) is used in English contractions
 APOSTROPHE = "\u2019"  # Typographic apostrophe
 APOSTROPHE_TESTS = {
-    # Straight apostrophe becomes curly, nbsp after single-letter word
-    "Because of this, it's common": f"Because of this, it{APOSTROPHE}s{NBSP}common",
-    "don't do that": f"don{APOSTROPHE}t{NBSP}do that",
+    # Straight apostrophe becomes curly; a letter after it is no preposition, so no nbsp
+    "Because of this, it's common": f"Because of this, it{APOSTROPHE}s common",
+    "don't do that": f"don{APOSTROPHE}t do that",
     "I've been there": f"I{APOSTROPHE}ve been there",
 }
 
@@ -113,11 +124,54 @@ class TestInternalVariables:
 class TestModuleCombinations:
     """Test that multiple modules work together correctly."""
 
-    @pytest.mark.parametrize(("input_text", "expected"), MODULE_COMBINATIONS_TESTS.items())
-    @pytest.mark.parametrize("locale", ALL_LOCALES)
-    def test_ellipsis_and_brackets(self, input_text, expected, locale):
-        result = fix_typos(input_text, locale)
-        assert result == expected
+    @parametrize_locales(lambda locale_name: transform_test_set(MODULE_COMBINATIONS_TESTS, locale_name))
+    def test_module_combinations(self, locale_name, text, expected):
+        assert fix_typos(text, locale_name) == expected
+
+
+def get_quote_test_modules(locale_name):
+    """Every quote module's set, transformed for the locale."""
+    return transform_double_quote_set(
+        {**APOSTROPHES_SET, **PRIMES_SET, **PAIRS_SET, **LEFTOVERS_SET, **SURROUNDINGS_SET}, locale_name
+    )
+
+
+class TestQuoteModules:
+    """The quote sets run through the whole pipeline, as typopo's integration suite does."""
+
+    @parametrize_locales(get_quote_test_modules)
+    def test_default_config(self, locale_name, text, expected):
+        assert fix_typos(text, locale_name) == expected
+
+    @parametrize_locales(get_quote_test_modules)
+    def test_keep_lines(self, locale_name, text, expected):
+        assert fix_typos(text, locale_name, remove_lines=False) == expected
+
+
+# A line is a paragraph: quotes are paired within it, and its start counts as the start of the text (see Line
+# boundaries in quotes/pairing.py). So every quote case must give the same result on a later line as on the first one.
+#
+# Each single-line quote case runs again after a preceding paragraph. The module tests begin at the start of
+# the text, so a rule that knows only that start (a `^` without the multiline flag, or a "space" that leaves out
+# line breaks) passes them and fails here.
+PRECEDING_PARAGRAPH = "Intro"
+LINE_BREAK = re.compile("[\n\r\u2028\u2029]")
+
+
+def get_single_line_quote_test_modules(locale_name):
+    return {
+        text: expected
+        for text, expected in get_quote_test_modules(locale_name).items()
+        if not LINE_BREAK.search(text) and not LINE_BREAK.search(expected)
+    }
+
+
+class TestQuotesAtTheStartOfALaterParagraph:
+    @parametrize_locales(get_single_line_quote_test_modules)
+    def test_later_paragraph(self, locale_name, text, expected):
+        preceding = fix_typos(PRECEDING_PARAGRAPH, locale_name, remove_lines=False)
+        result = fix_typos(f"{PRECEDING_PARAGRAPH}\n{text}", locale_name, remove_lines=False)
+        assert result == f"{preceding}\n{expected}"
 
 
 class TestFalsePositives:
@@ -194,7 +248,7 @@ class TestApiDefaults:
         # Backticks are no longer protected - they get processed as regular text
         result = fix_typos('`code with "quotes"`')
         # The quotes inside backticks will be processed now
-        assert result == "\u2019code with \u201cquotes\u201d\u2019"
+        assert result == "\u201ccode with \u2018quotes\u2019\u201d"
 
 
 class TestEmptyInput:

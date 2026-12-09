@@ -247,8 +247,8 @@ def fix_multiple_word_abbreviations(text, locale):
     following_word = rf"([{ALL_CHARS}\d])"
     # Following non-word boundary (for end-of-phrase matching)
     # Not a letter, not digit, not opening quote, not backtick, not emoji (or end of string)
-    left_double_quote = locale_obj.double_quote_open
-    left_single_quote = locale_obj.single_quote_open
+    left_double_quote = locale_obj.opening_outer_quote
+    left_single_quote = locale_obj.opening_inner_quote
     # Use \p{Emoji} to exclude emoji characters (requires regex library)
     following_non_latin_boundary = rf"([^{ALL_CHARS}\d{left_double_quote}{left_single_quote}`\p{{Emoji}}]|$)"
 

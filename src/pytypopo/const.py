@@ -56,7 +56,21 @@ NUMERO_SIGN = "\u2116"  # Numero sign
 ROMAN_NUMERALS = "IVXLCDM"
 
 # Quotes
+#
+# Adepts: marks that may be a quote, an apostrophe or a prime. Written as regex alternations,
+# as in typopo's const.js. The double adepts include runs of single marks (typed as a sloppy double quote).
+#   single: ‚ ' ‘ ’ ʼ ‛ ´ ` ′ ‹ ›
+#   double: „ “ ” " « » ″, a run of ,, or ‚‚, a run of two or more of ‘ ’ ʼ ' ‹ › ′ ´ `
+SINGLE_QUOTE_ADEPTS = "\u201a|'|\u2018|\u2019|\u02bc|\u201b|\u00b4|`|\u2032|\u2039|\u203a"
+DOUBLE_QUOTE_ADEPTS = (
+    "\u201e|\u201c|\u201d|\"|\u00ab|\u00bb|\u2033|,{2,}|\u201a{2,}|[\u2018\u2019\u02bc'\u2039\u203a\u2032\u00b4`]{2,}"
+)
 APOSTROPHE = "\u2019"  # Right single quotation mark (typographic apostrophe)
+MODIFIER_LETTER_APOSTROPHE = "\u02bc"  # Modifier letter apostrophe (U+02BC)
 SINGLE_PRIME = "\u2032"  # Prime
 DOUBLE_PRIME = "\u2033"  # Double prime
 BACKTICK = "`"
+
+# Regex
+# JS `.` leaves out all four line terminators, Python's only \n. Use this where typopo uses `.`
+DOT = "[^\\n\\r\\u2028\\u2029]"

@@ -8,6 +8,7 @@ import pytest
 
 from pytypopo.const import NARROW_NBSP, NBSP, SPACE
 from pytypopo.locale import Locale
+from pytypopo.markers import m
 from pytypopo.modules.whitespace.nbsp import (
     add_nbsp_after_ampersand,
     add_nbsp_after_cardinal_number,
@@ -92,6 +93,12 @@ NBSP_AFTER_PREPOSITION_OTHER_TESTS = {
     "When I was there.": "When I was there.",
 }
 
+# A letter after the apostrophe marker is not a preposition (the quotes step places apostrophes later)
+NBSP_AFTER_PREPOSITION_APOS_MARKER_TESTS = {
+    f"client{m.apos}s customer": f"client{m.apos}s customer",
+    f"It{m.apos}s a nice saying": f"It{m.apos}s a{NBSP}nice saying",
+}
+
 
 class TestAddNbspAfterPreposition:
     """Tests for adding nbsp after single-letter prepositions."""
@@ -99,6 +106,12 @@ class TestAddNbspAfterPreposition:
     @pytest.mark.parametrize(("input_text", "expected"), NBSP_AFTER_PREPOSITION_TESTS.items())
     def test_add_nbsp_after_preposition(self, input_text, expected, locale):
         """Single-letter prepositions should be followed by nbsp."""
+        result = add_nbsp_after_preposition(input_text, locale)
+        assert result == expected
+
+    @pytest.mark.parametrize(("input_text", "expected"), NBSP_AFTER_PREPOSITION_APOS_MARKER_TESTS.items())
+    def test_nbsp_after_preposition_apos_marker(self, input_text, expected, locale):
+        """A letter after the apostrophe marker is not a preposition."""
         result = add_nbsp_after_preposition(input_text, locale)
         assert result == expected
 

@@ -4,7 +4,7 @@ Non-breaking space handling.
 Port of src/modules/whitespace/nbsp.js from typopo.
 """
 
-import re
+import regex as re
 
 from pytypopo.const import (
     ALL_CHARS,
@@ -33,6 +33,7 @@ from pytypopo.const import (
     SPACES,
     UPPERCASE_CHARS,
 )
+from pytypopo.markers import m
 from pytypopo.utils.regex_overlap import replace_with_overlap_handling
 
 
@@ -66,6 +67,9 @@ def add_nbsp_after_preposition(text, locale):
 
     English "I" is handled specially (always gets nbsp).
 
+    A letter after an apostrophe is not a preposition (It's a). The apostrophe
+    marker counts too: the quotes step calls this before it places apostrophes.
+
     Args:
         text: Input text to fix
         locale: Locale instance or locale string
@@ -79,8 +83,8 @@ def add_nbsp_after_preposition(text, locale):
     # a) lowercase prepositions (can appear anywhere)
     # Match start/space/non-letter-or-digit + lowercase letter + space
     pattern_lower = re.compile(
-        rf"(^|[{SPACE}]|[^{ALL_CHARS}\d{APOSTROPHE}{PLUS}{MINUS}{HYPHEN}])"
-        rf"([{LOWERCASE_CHARS}])"
+        rf"(^|[{SPACE}]|[^\p{{L}}\d{APOSTROPHE}{m.apos}{PLUS}{MINUS}{HYPHEN}])"
+        rf"([\p{{Ll}}])"
         rf"([{SPACE}])"
     )
     text = replace_with_overlap_handling(text, pattern_lower, rf"\1\2{NBSP}")
@@ -90,7 +94,7 @@ def add_nbsp_after_preposition(text, locale):
     pattern_upper = re.compile(
         rf"(^|[{SENTENCE_PUNCTUATION}{ELLIPSIS}{COPYRIGHT}{REGISTERED_TRADEMARK}{SOUND_RECORDING_COPYRIGHT}])"
         rf"([{SPACES}]?)"
-        rf"([{UPPERCASE_CHARS}])"
+        rf"([\p{{Lu}}])"
         rf"([{SPACES}])"
     )
     text = pattern_upper.sub(rf"\1\2\3{NBSP}", text)
@@ -387,12 +391,12 @@ def add_nbsp_before_single_letter(text, locale):
         uppercase_chars = uppercase_chars.replace("A-Z", "A-HJ-Z")
 
     # Get locale-specific quotes
-    right_double_quote = locale.double_quote_close
-    right_single_quote = locale.single_quote_close
+    closing_outer_quote = locale.closing_outer_quote
+    closing_inner_quote = locale.closing_inner_quote
 
     # Pattern: not-sentence-punct-or-brackets-or-quotes + space + uppercase + (space or end-of-word)
     pattern = re.compile(
-        rf"([^{SENTENCE_PUNCTUATION}{ELLIPSIS}{CLOSING_BRACKETS}{right_double_quote}{right_single_quote}{APOSTROPHE}{MULTIPLICATION_SIGN}{EM_DASH}{EN_DASH}])"
+        rf"([^{SENTENCE_PUNCTUATION}{ELLIPSIS}{CLOSING_BRACKETS}{closing_outer_quote}{closing_inner_quote}{APOSTROPHE}{MULTIPLICATION_SIGN}{EM_DASH}{EN_DASH}])"
         rf"([{SPACES}])"
         rf"([{uppercase_chars}])"
         rf"(([{SPACES}])|(\.?$|$))"

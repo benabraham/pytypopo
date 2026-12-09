@@ -29,44 +29,44 @@ RIGHT_SINGLE_GUILLEMET = "\u203a"  # › SINGLE RIGHT-POINTING ANGLE QUOTATION M
 # Matches original typopo: https://github.com/surfinzap/typopo/
 EXPECTED_QUOTES = {
     "en-us": {
-        "double_quote_open": LEFT_DOUBLE_QUOTE,
-        "double_quote_close": RIGHT_DOUBLE_QUOTE,
-        "single_quote_open": LEFT_SINGLE_QUOTE,
-        "single_quote_close": RIGHT_SINGLE_QUOTE,
+        "opening_outer_quote": LEFT_DOUBLE_QUOTE,
+        "closing_outer_quote": RIGHT_DOUBLE_QUOTE,
+        "opening_inner_quote": LEFT_SINGLE_QUOTE,
+        "closing_inner_quote": RIGHT_SINGLE_QUOTE,
     },
     "de-de": {
-        "double_quote_open": DOUBLE_LOW_9_QUOTE,
-        "double_quote_close": LEFT_DOUBLE_QUOTE,  # German/Czech/Slovak use „…" style
-        "single_quote_open": SINGLE_LOW_9_QUOTE,
+        "opening_outer_quote": DOUBLE_LOW_9_QUOTE,
+        "closing_outer_quote": LEFT_DOUBLE_QUOTE,  # German/Czech/Slovak use „…" style
+        "opening_inner_quote": SINGLE_LOW_9_QUOTE,
         # de-de uses LEFT_SINGLE_QUOTE for closing (matches JS typopo)
-        "single_quote_close": LEFT_SINGLE_QUOTE,
+        "closing_inner_quote": LEFT_SINGLE_QUOTE,
     },
     "de-ch": {
         # Swiss Standard German uses guillemets pointing outwards
-        "double_quote_open": LEFT_GUILLEMET,
-        "double_quote_close": RIGHT_GUILLEMET,
-        "single_quote_open": LEFT_SINGLE_GUILLEMET,
-        "single_quote_close": RIGHT_SINGLE_GUILLEMET,
+        "opening_outer_quote": LEFT_GUILLEMET,
+        "closing_outer_quote": RIGHT_GUILLEMET,
+        "opening_inner_quote": LEFT_SINGLE_GUILLEMET,
+        "closing_inner_quote": RIGHT_SINGLE_GUILLEMET,
     },
     "cs": {
-        "double_quote_open": DOUBLE_LOW_9_QUOTE,
-        "double_quote_close": LEFT_DOUBLE_QUOTE,  # German/Czech/Slovak use „…" style
-        "single_quote_open": SINGLE_LOW_9_QUOTE,
+        "opening_outer_quote": DOUBLE_LOW_9_QUOTE,
+        "closing_outer_quote": LEFT_DOUBLE_QUOTE,  # German/Czech/Slovak use „…" style
+        "opening_inner_quote": SINGLE_LOW_9_QUOTE,
         # cs uses LEFT_SINGLE_QUOTE for closing (matches JS typopo)
-        "single_quote_close": LEFT_SINGLE_QUOTE,
+        "closing_inner_quote": LEFT_SINGLE_QUOTE,
     },
     "sk": {
-        "double_quote_open": DOUBLE_LOW_9_QUOTE,
-        "double_quote_close": LEFT_DOUBLE_QUOTE,  # German/Czech/Slovak use „…" style
-        "single_quote_open": SINGLE_LOW_9_QUOTE,
+        "opening_outer_quote": DOUBLE_LOW_9_QUOTE,
+        "closing_outer_quote": LEFT_DOUBLE_QUOTE,  # German/Czech/Slovak use „…" style
+        "opening_inner_quote": SINGLE_LOW_9_QUOTE,
         # sk uses LEFT_SINGLE_QUOTE for closing (matches JS typopo)
-        "single_quote_close": LEFT_SINGLE_QUOTE,
+        "closing_inner_quote": LEFT_SINGLE_QUOTE,
     },
     "rue": {
-        "double_quote_open": LEFT_GUILLEMET,
-        "double_quote_close": RIGHT_GUILLEMET,
-        "single_quote_open": LEFT_SINGLE_GUILLEMET,
-        "single_quote_close": RIGHT_SINGLE_GUILLEMET,
+        "opening_outer_quote": LEFT_GUILLEMET,
+        "closing_outer_quote": RIGHT_GUILLEMET,
+        "opening_inner_quote": LEFT_SINGLE_GUILLEMET,
+        "closing_inner_quote": RIGHT_SINGLE_GUILLEMET,
     },
 }
 
@@ -133,56 +133,56 @@ class TestQuoteCharacters:
     """Tests for locale-specific quote character mappings."""
 
     @pytest.mark.parametrize("locale_id", ALL_LOCALES)
-    def test_locale_has_double_quote_open(self, locale_id):
-        """Each locale has a double_quote_open property."""
+    def test_locale_has_opening_outer_quote(self, locale_id):
+        """Each locale has a opening_outer_quote property."""
         locale = get_locale(locale_id)
-        expected = EXPECTED_QUOTES[locale_id]["double_quote_open"]
-        assert locale.double_quote_open == expected
+        expected = EXPECTED_QUOTES[locale_id]["opening_outer_quote"]
+        assert locale.opening_outer_quote == expected
 
     @pytest.mark.parametrize("locale_id", ALL_LOCALES)
-    def test_locale_has_double_quote_close(self, locale_id):
-        """Each locale has a double_quote_close property."""
+    def test_locale_has_closing_outer_quote(self, locale_id):
+        """Each locale has a closing_outer_quote property."""
         locale = get_locale(locale_id)
-        expected = EXPECTED_QUOTES[locale_id]["double_quote_close"]
-        assert locale.double_quote_close == expected
+        expected = EXPECTED_QUOTES[locale_id]["closing_outer_quote"]
+        assert locale.closing_outer_quote == expected
 
     @pytest.mark.parametrize("locale_id", ALL_LOCALES)
-    def test_locale_has_single_quote_open(self, locale_id):
-        """Each locale has a single_quote_open property."""
+    def test_locale_has_opening_inner_quote(self, locale_id):
+        """Each locale has a opening_inner_quote property."""
         locale = get_locale(locale_id)
-        expected = EXPECTED_QUOTES[locale_id]["single_quote_open"]
-        assert locale.single_quote_open == expected
+        expected = EXPECTED_QUOTES[locale_id]["opening_inner_quote"]
+        assert locale.opening_inner_quote == expected
 
     @pytest.mark.parametrize("locale_id", ALL_LOCALES)
-    def test_locale_has_single_quote_close(self, locale_id):
-        """Each locale has a single_quote_close property."""
+    def test_locale_has_closing_inner_quote(self, locale_id):
+        """Each locale has a closing_inner_quote property."""
         locale = get_locale(locale_id)
-        expected = EXPECTED_QUOTES[locale_id]["single_quote_close"]
-        assert locale.single_quote_close == expected
+        expected = EXPECTED_QUOTES[locale_id]["closing_inner_quote"]
+        assert locale.closing_inner_quote == expected
 
     @pytest.mark.parametrize(
         ("locale_id", "quote_type", "expected"),
         [
-            ("en-us", "double_quote_open", LEFT_DOUBLE_QUOTE),
-            ("en-us", "double_quote_close", RIGHT_DOUBLE_QUOTE),
-            ("en-us", "single_quote_open", LEFT_SINGLE_QUOTE),
-            ("en-us", "single_quote_close", RIGHT_SINGLE_QUOTE),
-            ("de-de", "double_quote_open", DOUBLE_LOW_9_QUOTE),
-            ("de-de", "double_quote_close", LEFT_DOUBLE_QUOTE),  # „…" style
-            ("de-de", "single_quote_open", SINGLE_LOW_9_QUOTE),
-            ("de-de", "single_quote_close", LEFT_SINGLE_QUOTE),  # matches JS typopo
-            ("cs", "double_quote_open", DOUBLE_LOW_9_QUOTE),
-            ("cs", "double_quote_close", LEFT_DOUBLE_QUOTE),  # „…" style
-            ("cs", "single_quote_open", SINGLE_LOW_9_QUOTE),
-            ("cs", "single_quote_close", LEFT_SINGLE_QUOTE),  # matches JS typopo
-            ("sk", "double_quote_open", DOUBLE_LOW_9_QUOTE),
-            ("sk", "double_quote_close", LEFT_DOUBLE_QUOTE),  # „…" style
-            ("sk", "single_quote_open", SINGLE_LOW_9_QUOTE),
-            ("sk", "single_quote_close", LEFT_SINGLE_QUOTE),  # matches JS typopo
-            ("rue", "double_quote_open", LEFT_GUILLEMET),
-            ("rue", "double_quote_close", RIGHT_GUILLEMET),
-            ("rue", "single_quote_open", LEFT_SINGLE_GUILLEMET),
-            ("rue", "single_quote_close", RIGHT_SINGLE_GUILLEMET),
+            ("en-us", "opening_outer_quote", LEFT_DOUBLE_QUOTE),
+            ("en-us", "closing_outer_quote", RIGHT_DOUBLE_QUOTE),
+            ("en-us", "opening_inner_quote", LEFT_SINGLE_QUOTE),
+            ("en-us", "closing_inner_quote", RIGHT_SINGLE_QUOTE),
+            ("de-de", "opening_outer_quote", DOUBLE_LOW_9_QUOTE),
+            ("de-de", "closing_outer_quote", LEFT_DOUBLE_QUOTE),  # „…" style
+            ("de-de", "opening_inner_quote", SINGLE_LOW_9_QUOTE),
+            ("de-de", "closing_inner_quote", LEFT_SINGLE_QUOTE),  # matches JS typopo
+            ("cs", "opening_outer_quote", DOUBLE_LOW_9_QUOTE),
+            ("cs", "closing_outer_quote", LEFT_DOUBLE_QUOTE),  # „…" style
+            ("cs", "opening_inner_quote", SINGLE_LOW_9_QUOTE),
+            ("cs", "closing_inner_quote", LEFT_SINGLE_QUOTE),  # matches JS typopo
+            ("sk", "opening_outer_quote", DOUBLE_LOW_9_QUOTE),
+            ("sk", "closing_outer_quote", LEFT_DOUBLE_QUOTE),  # „…" style
+            ("sk", "opening_inner_quote", SINGLE_LOW_9_QUOTE),
+            ("sk", "closing_inner_quote", LEFT_SINGLE_QUOTE),  # matches JS typopo
+            ("rue", "opening_outer_quote", LEFT_GUILLEMET),
+            ("rue", "closing_outer_quote", RIGHT_GUILLEMET),
+            ("rue", "opening_inner_quote", LEFT_SINGLE_GUILLEMET),
+            ("rue", "closing_inner_quote", RIGHT_SINGLE_GUILLEMET),
         ],
     )
     def test_all_quote_mappings_explicit(self, locale_id, quote_type, expected):
@@ -199,21 +199,21 @@ class TestEnglishUSLocale:
         """English uses curly double quotes not straight quotes."""
         locale = get_locale("en-us")
         # Should NOT be straight quotes
-        assert locale.double_quote_open != '"'
-        assert locale.double_quote_close != '"'
+        assert locale.opening_outer_quote != '"'
+        assert locale.closing_outer_quote != '"'
         # Should be curly quotes
-        assert locale.double_quote_open == LEFT_DOUBLE_QUOTE
-        assert locale.double_quote_close == RIGHT_DOUBLE_QUOTE
+        assert locale.opening_outer_quote == LEFT_DOUBLE_QUOTE
+        assert locale.closing_outer_quote == RIGHT_DOUBLE_QUOTE
 
     def test_en_us_uses_curly_single_quotes(self):
         """English uses curly single quotes not straight quotes."""
         locale = get_locale("en-us")
         # Should NOT be straight quotes
-        assert locale.single_quote_open != "'"
-        assert locale.single_quote_close != "'"
+        assert locale.opening_inner_quote != "'"
+        assert locale.closing_inner_quote != "'"
         # Should be curly quotes
-        assert locale.single_quote_open == LEFT_SINGLE_QUOTE
-        assert locale.single_quote_close == RIGHT_SINGLE_QUOTE
+        assert locale.opening_inner_quote == LEFT_SINGLE_QUOTE
+        assert locale.closing_inner_quote == RIGHT_SINGLE_QUOTE
 
 
 class TestGermanLocale:
@@ -223,16 +223,16 @@ class TestGermanLocale:
         """German uses low-9 opening quotes (bottom quotes)."""
         locale = get_locale("de-de")
         # Opening quotes should be low (bottom) quotes
-        assert locale.double_quote_open == DOUBLE_LOW_9_QUOTE
-        assert locale.single_quote_open == SINGLE_LOW_9_QUOTE
+        assert locale.opening_outer_quote == DOUBLE_LOW_9_QUOTE
+        assert locale.opening_inner_quote == SINGLE_LOW_9_QUOTE
 
     def test_de_de_uses_high_closing_quotes(self):
         """German uses high (top) closing quotes."""
         locale = get_locale("de-de")
         # Double closing quotes use LEFT_DOUBLE_QUOTE for „…" style (matches JS typopo)
-        assert locale.double_quote_close == LEFT_DOUBLE_QUOTE
+        assert locale.closing_outer_quote == LEFT_DOUBLE_QUOTE
         # Single closing uses LEFT_SINGLE_QUOTE (matches JS typopo)
-        assert locale.single_quote_close == LEFT_SINGLE_QUOTE
+        assert locale.closing_inner_quote == LEFT_SINGLE_QUOTE
 
 
 class TestCzechSlovakLocales:
@@ -244,10 +244,10 @@ class TestCzechSlovakLocales:
         locale = get_locale(locale_id)
         de_locale = get_locale("de-de")
 
-        assert locale.double_quote_open == de_locale.double_quote_open
-        assert locale.double_quote_close == de_locale.double_quote_close
-        assert locale.single_quote_open == de_locale.single_quote_open
-        assert locale.single_quote_close == de_locale.single_quote_close
+        assert locale.opening_outer_quote == de_locale.opening_outer_quote
+        assert locale.closing_outer_quote == de_locale.closing_outer_quote
+        assert locale.opening_inner_quote == de_locale.opening_inner_quote
+        assert locale.closing_inner_quote == de_locale.closing_inner_quote
 
 
 class TestRusynLocale:
@@ -256,18 +256,29 @@ class TestRusynLocale:
     def test_rue_uses_guillemets_for_double_quotes(self):
         """Rusyn uses guillemets (angle brackets) for double quotes."""
         locale = get_locale("rue")
-        assert locale.double_quote_open == LEFT_GUILLEMET
-        assert locale.double_quote_close == RIGHT_GUILLEMET
+        assert locale.opening_outer_quote == LEFT_GUILLEMET
+        assert locale.closing_outer_quote == RIGHT_GUILLEMET
 
     def test_rue_uses_single_guillemets(self):
         """Rusyn uses single guillemets for single quotes."""
         locale = get_locale("rue")
-        assert locale.single_quote_open == LEFT_SINGLE_GUILLEMET
-        assert locale.single_quote_close == RIGHT_SINGLE_GUILLEMET
+        assert locale.opening_inner_quote == LEFT_SINGLE_GUILLEMET
+        assert locale.closing_inner_quote == RIGHT_SINGLE_GUILLEMET
 
 
 class TestLocaleProperties:
     """Tests for additional locale properties."""
+
+    @pytest.mark.parametrize("locale_id", ALL_LOCALES)
+    def test_direct_speech_intro(self, locale_id):
+        """Direct speech is introduced by a comma in en-us and a colon elsewhere."""
+        locale = get_locale(locale_id)
+        assert locale.direct_speech_intro == ("," if locale_id == "en-us" else ":")
+
+    @pytest.mark.parametrize("locale_id", ALL_LOCALES)
+    def test_direct_speech_intro_adepts(self, locale_id):
+        """The adepts are the intros of all locales, the same for each locale."""
+        assert sorted(get_locale(locale_id).direct_speech_intro_adepts) == [",", ":"]
 
     @pytest.mark.parametrize("locale_id", ALL_LOCALES)
     def test_locale_has_terminal_quotes(self, locale_id):
@@ -275,8 +286,8 @@ class TestLocaleProperties:
         locale = get_locale(locale_id)
         # terminal_quotes should contain the closing quote characters
         assert hasattr(locale, "terminal_quotes")
-        assert locale.single_quote_close in locale.terminal_quotes
-        assert locale.double_quote_close in locale.terminal_quotes
+        assert locale.closing_inner_quote in locale.terminal_quotes
+        assert locale.closing_outer_quote in locale.terminal_quotes
 
     @pytest.mark.parametrize("locale_id", ALL_LOCALES)
     def test_locale_has_ordinal_indicator(self, locale_id):

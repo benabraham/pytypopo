@@ -8,6 +8,8 @@ Tests that running fix_typos() twice produces the same result.
 import pytest
 
 from pytypopo import fix_typos
+from tests.conftest import parametrize_locales
+from tests.test_integration import get_quote_test_modules
 
 # All supported locales
 ALL_LOCALES = ["en-us", "de-de", "cs", "sk", "rue"]
@@ -120,4 +122,14 @@ class TestIdempotency:
         """Idempotency with remove_lines=False."""
         first_pass = fix_typos(text, locale, remove_lines=False)
         second_pass = fix_typos(first_pass, locale, remove_lines=False)
+        assert second_pass == first_pass
+
+
+class TestQuoteIdempotency:
+    """Every quote case of the integration suite must be stable on a second run."""
+
+    @parametrize_locales(get_quote_test_modules)
+    def test_idempotency(self, locale_name, text, expected):
+        first_pass = fix_typos(text, locale_name)
+        second_pass = fix_typos(first_pass, locale_name)
         assert second_pass == first_pass

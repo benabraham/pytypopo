@@ -40,10 +40,11 @@ DEFAULT_LOCALE = "en-us"
 # Each locale defines quote characters, ordinal indicators, and nbsp settings
 LOCALE_CONFIGS = {
     "en-us": {
-        "double_quote_open": LEFT_DOUBLE_QUOTE,
-        "double_quote_close": RIGHT_DOUBLE_QUOTE,
-        "single_quote_open": LEFT_SINGLE_QUOTE,
-        "single_quote_close": RIGHT_SINGLE_QUOTE,
+        "opening_outer_quote": LEFT_DOUBLE_QUOTE,
+        "closing_outer_quote": RIGHT_DOUBLE_QUOTE,
+        "opening_inner_quote": LEFT_SINGLE_QUOTE,
+        "closing_inner_quote": RIGHT_SINGLE_QUOTE,
+        "direct_speech_intro": ",",
         "ordinal_indicator": "st|nd|rd|th",
         "roman_ordinal_indicator": "",  # en-us doesn't use ordinal after roman numerals
         "ordinal_date_first_space": NBSP,
@@ -64,10 +65,11 @@ LOCALE_CONFIGS = {
         "space_after_paragraph_sign": NBSP,
     },
     "de-de": {
-        "double_quote_open": DOUBLE_LOW_9_QUOTE,
-        "double_quote_close": LEFT_DOUBLE_QUOTE,  # German uses „…" style
-        "single_quote_open": SINGLE_LOW_9_QUOTE,
-        "single_quote_close": LEFT_SINGLE_QUOTE,
+        "opening_outer_quote": DOUBLE_LOW_9_QUOTE,
+        "closing_outer_quote": LEFT_DOUBLE_QUOTE,  # German uses „…" style
+        "opening_inner_quote": SINGLE_LOW_9_QUOTE,
+        "closing_inner_quote": LEFT_SINGLE_QUOTE,
+        "direct_speech_intro": ":",
         "ordinal_indicator": r"\.",
         "roman_ordinal_indicator": r"\.",
         "ordinal_date_first_space": NBSP,
@@ -88,10 +90,11 @@ LOCALE_CONFIGS = {
     },
     "de-ch": {
         # Swiss Standard German uses guillemets pointing outwards
-        "double_quote_open": LEFT_GUILLEMET,
-        "double_quote_close": RIGHT_GUILLEMET,
-        "single_quote_open": LEFT_SINGLE_GUILLEMET,
-        "single_quote_close": RIGHT_SINGLE_GUILLEMET,
+        "opening_outer_quote": LEFT_GUILLEMET,
+        "closing_outer_quote": RIGHT_GUILLEMET,
+        "opening_inner_quote": LEFT_SINGLE_GUILLEMET,
+        "closing_inner_quote": RIGHT_SINGLE_GUILLEMET,
+        "direct_speech_intro": ":",
         "ordinal_indicator": r"\.",
         "roman_ordinal_indicator": r"\.",
         # de-ch: no extra spaces in ordinal dates (1.1.1993)
@@ -112,10 +115,11 @@ LOCALE_CONFIGS = {
         "space_after_paragraph_sign": NBSP,
     },
     "cs": {
-        "double_quote_open": DOUBLE_LOW_9_QUOTE,
-        "double_quote_close": LEFT_DOUBLE_QUOTE,  # Czech uses „…" style
-        "single_quote_open": SINGLE_LOW_9_QUOTE,
-        "single_quote_close": LEFT_SINGLE_QUOTE,
+        "opening_outer_quote": DOUBLE_LOW_9_QUOTE,
+        "closing_outer_quote": LEFT_DOUBLE_QUOTE,  # Czech uses „…" style
+        "opening_inner_quote": SINGLE_LOW_9_QUOTE,
+        "closing_inner_quote": LEFT_SINGLE_QUOTE,
+        "direct_speech_intro": ":",
         "ordinal_indicator": r"\.",
         "roman_ordinal_indicator": r"\.",
         "ordinal_date_first_space": NBSP,
@@ -135,10 +139,11 @@ LOCALE_CONFIGS = {
         "space_after_paragraph_sign": NBSP,
     },
     "sk": {
-        "double_quote_open": DOUBLE_LOW_9_QUOTE,
-        "double_quote_close": LEFT_DOUBLE_QUOTE,  # Slovak uses „…" style
-        "single_quote_open": SINGLE_LOW_9_QUOTE,
-        "single_quote_close": LEFT_SINGLE_QUOTE,
+        "opening_outer_quote": DOUBLE_LOW_9_QUOTE,
+        "closing_outer_quote": LEFT_DOUBLE_QUOTE,  # Slovak uses „…" style
+        "opening_inner_quote": SINGLE_LOW_9_QUOTE,
+        "closing_inner_quote": LEFT_SINGLE_QUOTE,
+        "direct_speech_intro": ":",
         "ordinal_indicator": r"\.",
         "roman_ordinal_indicator": r"\.",
         "ordinal_date_first_space": NBSP,
@@ -158,10 +163,11 @@ LOCALE_CONFIGS = {
         "space_after_paragraph_sign": NARROW_NBSP,
     },
     "rue": {
-        "double_quote_open": LEFT_GUILLEMET,
-        "double_quote_close": RIGHT_GUILLEMET,
-        "single_quote_open": LEFT_SINGLE_GUILLEMET,
-        "single_quote_close": RIGHT_SINGLE_GUILLEMET,
+        "opening_outer_quote": LEFT_GUILLEMET,
+        "closing_outer_quote": RIGHT_GUILLEMET,
+        "opening_inner_quote": LEFT_SINGLE_GUILLEMET,
+        "closing_inner_quote": RIGHT_SINGLE_GUILLEMET,
+        "direct_speech_intro": ":",
         "ordinal_indicator": r"\.",
         "roman_ordinal_indicator": r"\.",
         "ordinal_date_first_space": NBSP,
@@ -203,10 +209,14 @@ class Locale:
         config = LOCALE_CONFIGS[normalized_id]
 
         self._locale_id = normalized_id
-        self._double_quote_open = config["double_quote_open"]
-        self._double_quote_close = config["double_quote_close"]
-        self._single_quote_open = config["single_quote_open"]
-        self._single_quote_close = config["single_quote_close"]
+        # Outer quotes must be double-shaped („“ «» “”), inner ones single-shaped (‚‘ ‹› ‘’).
+        # Typopo reads already-typeset quotes by their shape and takes single-shaped
+        # ones for possible apostrophes, so an outer pair of ‚‘ breaks on a second run.
+        self._opening_outer_quote = config["opening_outer_quote"]
+        self._closing_outer_quote = config["closing_outer_quote"]
+        self._opening_inner_quote = config["opening_inner_quote"]
+        self._closing_inner_quote = config["closing_inner_quote"]
+        self._direct_speech_intro = config["direct_speech_intro"]
         self._ordinal_indicator = config["ordinal_indicator"]
         self._roman_ordinal_indicator = config["roman_ordinal_indicator"]
         self._ordinal_date_first_space = config["ordinal_date_first_space"]
@@ -223,7 +233,7 @@ class Locale:
         self._space_after_paragraph_sign = config["space_after_paragraph_sign"]
 
         # terminal_quotes: combined closing quotes for pattern matching
-        self._terminal_quotes = self._double_quote_close + self._single_quote_close
+        self._terminal_quotes = self._closing_inner_quote + self._closing_outer_quote
 
     def _normalize_locale_id(self, locale_id):
         """Normalize locale ID to lowercase, defaulting to en-us if invalid."""
@@ -242,24 +252,34 @@ class Locale:
         return self._locale_id
 
     @property
-    def double_quote_open(self):
-        """Opening double quote character for this locale."""
-        return self._double_quote_open
+    def opening_outer_quote(self):
+        """Opening outer quote character for this locale (double-shaped)."""
+        return self._opening_outer_quote
 
     @property
-    def double_quote_close(self):
-        """Closing double quote character for this locale."""
-        return self._double_quote_close
+    def closing_outer_quote(self):
+        """Closing outer quote character for this locale (double-shaped)."""
+        return self._closing_outer_quote
 
     @property
-    def single_quote_open(self):
-        """Opening single quote character for this locale."""
-        return self._single_quote_open
+    def opening_inner_quote(self):
+        """Opening inner quote character for this locale (single-shaped)."""
+        return self._opening_inner_quote
 
     @property
-    def single_quote_close(self):
-        """Closing single quote character for this locale."""
-        return self._single_quote_close
+    def closing_inner_quote(self):
+        """Closing inner quote character for this locale (single-shaped)."""
+        return self._closing_inner_quote
+
+    @property
+    def direct_speech_intro(self):
+        """Mark between the speaker and the quoted speech: a colon, or a comma in en-us."""
+        return self._direct_speech_intro
+
+    @property
+    def direct_speech_intro_adepts(self):
+        """Direct speech intro characters of all locales, unique, for a regex character class."""
+        return "".join(dict.fromkeys(config["direct_speech_intro"] for config in LOCALE_CONFIGS.values()))
 
     @property
     def terminal_quotes(self):

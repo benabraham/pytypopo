@@ -150,6 +150,10 @@ SPACES_BEFORE_TERMINAL_PUNCTUATION_TESTS = {
     "5\u00b0": "5\u00b0",
     "5 \u00b0": "5\u00b0",
     "Sentence ended. \u2026and we were there.": "Sentence ended. \u2026and we were there.",
+    # False positives - a period that starts a name or a dotfile keeps its space
+    "Build it in .NET today": "Build it in .NET today",
+    "Edit the .gitignore file": "Edit the .gitignore file",
+    "Edit the .htaccess.": "Edit the .htaccess.",
     # False positives - empty brackets should stay
     "[ ]": "[ ]",
     "[\u00a0]": "[\u00a0]",  # nbsp in empty bracket
@@ -317,12 +321,22 @@ class TestAddSpaceAfterSentencePause:
 # -------------------------------------------------------------------
 SPACES_AFTER_CLOSING_BRACKETS_TESTS = {
     "Enclosed (in) the brackets.": "Enclosed (in) the brackets.",
-    "Enclosed (in)the brackets.": "Enclosed (in) the brackets.",
+    "Enclosed (in brackets)the end.": "Enclosed (in brackets) the end.",
     "Enclosed [in] the brackets.": "Enclosed [in] the brackets.",
-    "Enclosed [in]the brackets.": "Enclosed [in] the brackets.",
+    "Enclosed [in brackets]the end.": "Enclosed [in brackets] the end.",
     "Enclosed {in} the brackets.": "Enclosed {in} the brackets.",
-    "Enclosed {in}the brackets.": "Enclosed {in} the brackets.",
+    "Enclosed {in brackets}the end.": "Enclosed {in brackets} the end.",
     "quote [\u2026]with parts left out": "quote [\u2026] with parts left out",
+    "Sie (die Firma)ist gross.": "Sie (die Firma) ist gross.",
+    "Je to (12)let.": "Je to (12) let.",
+    # a one-word bracket at the start of a word is part of that word
+    "Bylo to (ne)bezpečí pro nás.": "Bylo to (ne)bezpečí pro nás.",
+    "(ne)bezpečí": "(ne)bezpečí",
+    "První řádek\n(ne)bezpečí": "První řádek\n(ne)bezpečí",
+    "Byl to [ne]úspěch.": "Byl to [ne]úspěch.",
+    "Ein (Kurz)Text hier": "Ein (Kurz)Text hier",
+    # the one-word typo looks the same, so it stays too
+    "Enclosed (in)the brackets.": "Enclosed (in)the brackets.",
 }
 
 
@@ -423,8 +437,11 @@ FIX_SPACES_TESTS = {
     "word ( word) word": "word (word) word",
     # Terminal punctuation spacing
     "One sentence ended.Another started.": "One sentence ended. Another started.",
+    # Space on the wrong side of a period, moved after it
+    "One sentence ended .Another started.": "One sentence ended. Another started.",
     # Closing brackets
-    "Enclosed (in)the brackets.": "Enclosed (in) the brackets.",
+    "Enclosed (in brackets)the end.": "Enclosed (in brackets) the end.",
+    "Enclosed (in)the brackets.": "Enclosed (in)the brackets.",  # one-word typo stays
 }
 
 

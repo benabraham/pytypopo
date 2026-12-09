@@ -4,7 +4,7 @@ Space handling: multiple spaces, tabs, leading/trailing whitespace.
 Port of src/modules/whitespace/spaces.js from typopo.
 """
 
-import re
+import regex as re
 
 from pytypopo.const import (
     CLOSING_BRACKETS,
@@ -95,6 +95,13 @@ def remove_space_before_terminal_punctuation(text, locale):
 
     Does not remove space from empty brackets like ( ) or [ ].
 
+    Exclusion: a period that starts a name or a dotfile keeps its space, when
+    the word after it is all lowercase or all caps (2+ letters):
+    a .NET project -> a .NET project
+    This is .htaccess. -> This is .htaccess.
+    A capitalised word is taken for a misplaced space and fixed:
+    Konec .Začátek -> Konec.Začátek (a space is added after it later)
+
     Args:
         text: Input text to fix
         locale: Language locale (unused)
@@ -103,7 +110,11 @@ def remove_space_before_terminal_punctuation(text, locale):
         Text with spaces removed before terminal punctuation
     """
     # Match non-opening-bracket + space + terminal punctuation/closing bracket/degree
-    pattern = re.compile(rf"([^{OPENING_BRACKETS}])[{SPACES}]([{TERMINAL_PUNCTUATION}{CLOSING_BRACKETS}{DEGREE}])")
+    # The negative lookahead skips a period followed by .NET-like or .htaccess-like words
+    pattern = re.compile(
+        rf"([^{OPENING_BRACKETS}])[{SPACES}]([{TERMINAL_PUNCTUATION}{CLOSING_BRACKETS}{DEGREE}])"
+        rf"(?!(?<=\.)(?:[\p{{Ll}}]+|[\p{{Lu}}]{{2,}})(?![\p{{L}}]))"
+    )
     return pattern.sub(r"\1\2", text)
 
 
@@ -223,6 +234,14 @@ def add_space_after_closing_brackets(text, locale):
     """
     Add space after closing brackets when followed by a letter.
 
+    Example:
+    Enclosed (in brackets)the end. -> Enclosed (in brackets) the end.
+
+    Exclusion: a one-word bracket at the start of a word is part of that word
+    (ne)bezpečí -> (ne)bezpečí
+    [ne]úspěch -> [ne]úspěch
+    The one-word typo looks the same and stays too: (in)the -> (in)the
+
     Args:
         text: Input text to fix
         locale: Language locale (unused)
@@ -230,8 +249,12 @@ def add_space_after_closing_brackets(text, locale):
     Returns:
         Text with space added after closing brackets
     """
-    # Match closing bracket + letter
-    pattern = re.compile(rf"([{CLOSING_BRACKETS}])([{LOWERCASE_CHARS}{UPPERCASE_CHARS}])")
+    # Match closing bracket + letter, unless the bracket is a one-word bracket at the start of a word
+    pattern = re.compile(
+        rf"(?<!(?:^|[^\p{{L}}\p{{N}}])[{OPENING_BRACKETS}][\p{{L}}]+)"
+        rf"([{CLOSING_BRACKETS}])([\p{{L}}])",
+        re.MULTILINE,
+    )
     return pattern.sub(r"\1 \2", text)
 
 

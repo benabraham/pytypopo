@@ -272,7 +272,7 @@ def fix_aposiopesis_ending_paragraph(text, locale=None):
     loc = get_locale(locale)
 
     # Build pattern for ellipsis optionally followed by closing quote at end
-    closing_quotes = f"[{loc.double_quote_close}{loc.single_quote_close}]"
+    closing_quotes = f"[{loc.closing_outer_quote}{loc.closing_inner_quote}]"
 
     # Pattern: lowercase + spaces + ellipsis (optionally with closing quote) + end
     pattern = re.compile(
