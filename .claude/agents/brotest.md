@@ -100,7 +100,7 @@ If Python tests fail after your parity fix:
 
 Example test locations:
 - `tests/punctuation/test_dash.py`
-- `tests/punctuation/test_double_quotes.py`
+- `tests/punctuation/quotes/test_pairs.py`
 - `tests/symbols/test_copyrights.py`
 - `tests/whitespace/test_nbsp.py`
 
@@ -123,7 +123,7 @@ PYTHON_BRIDGE_URL=http://127.0.0.1:9876 npx vitest run 2>&1 | tail -5
 | Locale configs | `src/pytypopo/locale/base.py` | `cross-test/typopo/src/locale/*.js` |
 | Constants | `src/pytypopo/const.py` | `cross-test/typopo/src/const.js` |
 | Dash module | `src/pytypopo/modules/punctuation/dash.py` | `cross-test/typopo/src/modules/punctuation/dash.js` |
-| Quotes | `src/pytypopo/modules/punctuation/double_quotes.py` | `cross-test/typopo/src/modules/punctuation/double-quotes.js` |
+| Quotes | `src/pytypopo/modules/punctuation/quotes/` | `cross-test/typopo/src/modules/punctuation/quotes.js`, `quotes/` |
 | Dash tests | `tests/punctuation/test_dash.py` | `cross-test/typopo/tests/punctuation/dash.test.js` |
 
 ## Success Criteria
