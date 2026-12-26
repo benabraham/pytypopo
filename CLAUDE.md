@@ -4,8 +4,8 @@ Python port of [typopo](https://github.com/surfinzap/typopo/) - a multilingual t
 
 ## Project Overview
 
-**Version:** 3.2.0
-**Status:** Complete - full port of typopo with 51,789 tests passing on Python 3.10-3.14.
+**Version:** 3.2.1
+**Status:** Complete - full port of typopo with 52,172 tests passing on Python 3.10-3.14.
 
 **Original JS library:** https://github.com/surfinzap/typopo/
 
