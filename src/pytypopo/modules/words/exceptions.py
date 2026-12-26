@@ -8,6 +8,8 @@ Port of src/modules/words/exceptions.js from typopo.
 
 import re
 
+from pytypopo.markers import get_exception_marker
+
 # Email pattern - matches standard email addresses
 # Supports: local+tag@domain.co.uk format with various TLDs
 EMAIL_PATTERN = r"[a-zA-Z0-9\+\.\_%\-]{1,256}@[a-zA-Z0-9][a-zA-Z0-9\-]{0,64}(?:\.[a-zA-Z0-9][a-zA-Z0-9\-]{0,25})+"
@@ -45,11 +47,14 @@ _TLD_LIST = (
 
 # IPv4 address pattern
 _IPV4_PATTERN = (
-    r"(?:25[0-5]|2[0-4][0-9]|[0-1]?[0-9]{1,2})\."
-    r"(?:25[0-5]|2[0-4][0-9]|[0-1]?[0-9]{1,2})\."
-    r"(?:25[0-5]|2[0-4][0-9]|[0-1]?[0-9]{1,2})\."
-    r"(?:25[0-5]|2[0-4][0-9]|[0-1]?[0-9]{1,2})"
+    r"(?:25[0-5]|2[0-4][0-9]|[0-1][0-9]{2}|[1-9][0-9]|[1-9])\."
+    r"(?:25[0-5]|2[0-4][0-9]|[0-1][0-9]{2}|[1-9][0-9]|[1-9]|0)\."
+    r"(?:25[0-5]|2[0-4][0-9]|[0-1][0-9]{2}|[1-9][0-9]|[1-9]|0)\."
+    r"(?:25[0-5]|2[0-4][0-9]|[0-1][0-9]{2}|[1-9][0-9]|[0-9])"
 )
+
+# What JavaScript's \s matches, spelled out since the patterns are compiled with re.ASCII
+_SPACE = r"\t-\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
 
 # URL encoded char or allowed URL characters
 _URL_CHAR = r"[a-zA-Z0-9\$\-\_\.\+\!\*\'\(\)\,\;\?\&\=]|(?:%[a-fA-F0-9]{2})"
@@ -70,8 +75,14 @@ URL_PATTERN = (
     r")"
     # Optional port
     r"(?::\d{1,5})?"
-    # Optional path, query string, anchor
-    r"(?:/(?:[a-zA-Z0-9\;\\/\?\:\@\&\=\#\~\-\.\+\!\*\'\(\)\,\_]|(?:%[a-fA-F0-9]{2}))*)?(?:\b|$)"
+    # Then either a path, query or fragment, or the end of the host
+    r"(?:[/?#](?:"
+    # A quoted value may hold spaces: ?q="two words"
+    rf'="(?![{_SPACE}])[^"\r\n]*(?<![{_SPACE}])"'
+    rf"|='(?![{_SPACE}])[^'\r\n]*(?<![{_SPACE}])'"
+    # Otherwise it runs to the next space
+    rf"|[^{_SPACE}<>]"
+    r")*|\b|$)"
 )
 
 # Filename pattern - matches common file extensions
@@ -84,106 +95,91 @@ _FILE_EXTENSIONS = (
 )
 FILENAME_PATTERN = rf"\b[a-zA-Z0-9_%\-]+\.(?:{_FILE_EXTENSIONS})\b"
 
-# Compiled patterns for efficiency
-_EMAIL_RE = re.compile(EMAIL_PATTERN, re.IGNORECASE)
-_URL_RE = re.compile(URL_PATTERN, re.IGNORECASE)
-_FILENAME_RE = re.compile(FILENAME_PATTERN, re.IGNORECASE)
+# Whatever starts first in the text wins, and at the same position emails go before URLs, URLs before filenames.
+# re.ASCII gives \b, \d and case folding the meaning they have in JavaScript.
+_EXCEPTION_RE = re.compile(
+    rf"(?P<email>{EMAIL_PATTERN})|(?P<url>{URL_PATTERN})|(?P<filename>{FILENAME_PATTERN})",
+    re.IGNORECASE | re.ASCII,
+)
+
+_CLOSING_PUNCTUATION = ".,:;!?…“”„‘’‚‛«»‹›′″–—"
+_STRAIGHT_QUOTES = "\"'`´"
+_OPENING_BRACKETS = {")": "(", "]": "[", "}": "{"}
 
 
-def _collect_exceptions(text, pattern, exceptions):
+def _closes_value(url, quote):
+    """Tell whether the trailing quote closes a quoted value, as in ?q="x"."""
+    return re.search(f"={quote}[^{quote}]*{quote}$", url) is not None
+
+
+def _is_outside_url(url, before):
+    """Tell whether the last character of a URL match belongs to the sentence around the URL."""
+    last = url[-1]
+
+    if last in _CLOSING_PUNCTUATION:
+        return True
+
+    if last in _STRAIGHT_QUOTES:
+        return url.count(last) % 2 == 1 or (before == last and not _closes_value(url, last))
+
+    if last in _OPENING_BRACKETS:
+        return url.count(last) > url.count(_OPENING_BRACKETS[last])
+
+    return False
+
+
+def _trim_url(url, before):
     """
-    Find all matches of pattern in text and add them to exceptions list.
+    Leave outside a URL the trailing characters that belong to the sentence around it.
+
+    Assumptions and Limitations
+    A URL that really ends in punctuation loses it from the exception. A trailing straight quote is part of the
+    URL when it has a partner there. It is left outside when the same quote stands right before the URL, unless
+    it closes a quoted value.
+
+    Example
+    "https://a.com/?q="x"". → https://a.com/?q="x"
 
     Args:
-        text: Input text to search
-        pattern: Compiled regex pattern
-        exceptions: List to append found matches to
+        url: URL match, running up to the next space
+        before: character preceding the URL, empty at the start of the text
 
     Returns:
-        The exceptions list (modified in place)
+        The URL itself
     """
-    matches = pattern.findall(text)
-    for match in matches:
-        # findall returns tuples for patterns with groups, we want the full match
-        if isinstance(match, tuple):
-            # For patterns with groups, the full match is usually the first element
-            # But for URL pattern, we need the whole match string
-            # Re-search to get the actual match
-            pass
-        exceptions.append(match)
-    return exceptions
-
-
-def _replace_with_placeholders(text, exceptions):
-    """
-    Replace exception strings in text with numbered placeholders.
-
-    Args:
-        text: Input text with exceptions
-        exceptions: List of exception strings in order
-
-    Returns:
-        Text with placeholders instead of exceptions
-    """
-    result = text
-    for i, exception in enumerate(exceptions):
-        placeholder = f"{{{{typopo__exception-{i}}}}}"
-        result = result.replace(exception, placeholder, 1)
-    return result
+    while _is_outside_url(url, before):
+        url = url[:-1]
+    return url
 
 
 def exclude_exceptions(text):
     """
-    Identify and exclude URLs, emails, and filenames from text.
+    Replace emails, URLs and filenames with markers, so that no fix changes them.
 
-    Replaces exception patterns with placeholders to protect them
-    from typography modifications.
+    The text is scanned once, left to right, and whatever starts first wins: an email or a filename inside a URL
+    stays part of that URL.
 
     Args:
         text: Input text to process
 
     Returns:
         Dict with:
-            - processed_text: Text with placeholders
-            - exceptions: List of original exception strings
+            - processed_text: Text with markers
+            - exceptions: List of the original strings the markers stand for
+
+    Raises:
+        ValueError: If the text holds more exceptions than there are markers (see markers.MAX_EXCEPTIONS)
     """
-    # Collect all matches with their spans (start, end, match_string)
-    # Priority order: emails first, then URLs, then filenames
-    # This ensures emails take precedence over partial URL matches within them
-    all_matches = []
-
-    for match in _EMAIL_RE.finditer(text):
-        all_matches.append((match.start(), match.end(), match.group()))
-
-    for match in _URL_RE.finditer(text):
-        all_matches.append((match.start(), match.end(), match.group()))
-
-    for match in _FILENAME_RE.finditer(text):
-        all_matches.append((match.start(), match.end(), match.group()))
-
-    # Sort by start position, then by length (longer matches first)
-    # This prioritizes longer matches when they start at the same position
-    all_matches.sort(key=lambda x: (x[0], -(x[1] - x[0])))
-
-    # Filter out overlapping matches - keep only non-overlapping ones
     exceptions = []
-    covered_ranges = []
 
-    for start, end, match_str in all_matches:
-        # Check if this range overlaps with any already covered range
-        is_overlapping = False
-        for covered_start, covered_end in covered_ranges:
-            # Overlap if ranges intersect
-            if start < covered_end and end > covered_start:
-                is_overlapping = True
-                break
+    def replace(match):
+        found = match.group()
+        before = text[max(match.start() - 1, 0) : match.start()]
+        exception = _trim_url(found, before) if match.lastgroup == "url" else found
+        exceptions.append(exception)
+        return get_exception_marker(len(exceptions) - 1) + found[len(exception) :]
 
-        if not is_overlapping:
-            exceptions.append(match_str)
-            covered_ranges.append((start, end))
-
-    # Replace exceptions with placeholders
-    processed_text = _replace_with_placeholders(text, exceptions)
+    processed_text = _EXCEPTION_RE.sub(replace, text)
 
     return {
         "processed_text": processed_text,
@@ -193,18 +189,15 @@ def exclude_exceptions(text):
 
 def place_exceptions(text, exceptions):
     """
-    Restore original exceptions in text by replacing placeholders.
+    Restore original exceptions in text by replacing their markers.
 
     Args:
-        text: Text with placeholders
+        text: Text with markers
         exceptions: List of original exception strings
 
     Returns:
-        Text with placeholders replaced by original exceptions
+        Text with markers replaced by original exceptions
     """
-    result = text
     for i, exception in enumerate(exceptions):
-        placeholder = f"{{{{typopo__exception-{i}}}}}"
-        # Use regex to handle global replacement
-        result = re.sub(re.escape(placeholder), exception.replace("\\", "\\\\"), result)
-    return result
+        text = text.replace(get_exception_marker(i), exception)
+    return text

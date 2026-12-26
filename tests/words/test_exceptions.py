@@ -4,19 +4,11 @@ Tests for exception handling: URL, email, and filename protection.
 Port of tests/words/exceptions.test.js from typopo.
 """
 
-import re
-
 import pytest
 
-from pytypopo.modules.words.exceptions import (
-    EMAIL_PATTERN,
-    FILENAME_PATTERN,
-    URL_PATTERN,
-    _collect_exceptions,
-    _replace_with_placeholders,
-    exclude_exceptions,
-    place_exceptions,
-)
+from pytypopo.markers import get_exception_marker
+from pytypopo.modules.words.exceptions import exclude_exceptions, place_exceptions
+from tests.conftest import t
 
 # Test email addresses - should be excluded from processing
 # From JS: emails array
@@ -148,21 +140,61 @@ URLS = [
     "https://sub.example.team",
     "http://example.guide",
     "http://example.com/with/slashes",
-    # NOTE: URLs with trailing slash or query without path may not fully match
-    # "http://example.com/with/slashes/",  # trailing slash issue
-    # "http://example.com?query=string",  # query without path
+    "http://example.com/with/slashes/",
+    "http://example.com?query=string",
     "http://example.com/path/file.jpg",
     "http://www.example.org/file.zip",
     "https://sub.example.com/resource.php",
-    # "https://example.com?param1=value1&param2=value2",  # query without path
+    "https://example.com?param1=value1&param2=value2",
 ]
 
-# URLs that the current implementation doesn't fully match
-URLS_EDGE_CASES = [
-    "http://example.com/with/slashes/",  # trailing slash
-    "http://example.com?query=string",  # query without path
-    "https://example.com?param1=value1&param2=value2",  # query without path
+# URLs that are one exception from start to end
+URLS_WITH_QUOTES = [
+    'https://tota.sk/?q="x"',
+    "https://a.com/?q='x'",
+    'www.tota.sk/?q="x"',
+    'https://a.com?q="x"',
+    'https://a.com/#"x"',
+    'https://a.com/a"b"c',
+    'https://a.com/?q=""',
+    "https://a.com/?q=\"x\"&r='y'",
+    'https://a.com/?q="two words"',
+    "https://a.com/?q='two words'&r=1",
+    'https://a.com/?m=john@example.com&q="x"',
+    'https://a.com/?p=$&q="x"',
+    "https://a.com/wiki/A_(b)",
 ]
+
+# input -> the exceptions found in it
+URL_BOUNDARIES = {
+    'See https://a.com/?q="two words" here': ['https://a.com/?q="two words"'],
+    "See https://a.com/x, then": ["https://a.com/x"],
+    "See https://a.com/x...": ["https://a.com/x"],
+    "(https://a.com/x).": ["https://a.com/x"],
+    "[link](https://a.com/x)": ["https://a.com/x"],
+    "<https://a.com/x>": ["https://a.com/x"],
+    '"https://a.com/x"': ["https://a.com/x"],
+    "'https://a.com/x'": ["https://a.com/x"],
+    "'https://a.com/o'neil'": ["https://a.com/o'neil"],
+    "`https://a.com/x`": ["https://a.com/x"],
+    "“https://a.com/x”": ["https://a.com/x"],
+    '"See https://a.com/?q="': ["https://a.com/?q="],
+    '"https://a.com/?q="x" works"': ['https://a.com/?q="x"'],
+    '"See https://a.com/?q="x""': ['https://a.com/?q="x"'],
+    # a quoted value neither starts nor ends with a space
+    "https://a.com/?q=' add 'word'": ["https://a.com/?q="],
+    'https://a.com/?q="a and click "Find"': ['https://a.com/?q="a'],
+}
+
+# input -> output of the whole pipeline, in t.* tokens (run in tests/test_integration.py)
+URL_SET = {
+    **{url: url for url in URLS_WITH_QUOTES},
+    **{f"See {url} here": f"See {url} here" for url in URLS_WITH_QUOTES},
+    '"https://a.com/x"': f"{t.ooq}https://a.com/x{t.coq}",
+    "'https://a.com/x'": f"{t.ooq}https://a.com/x{t.coq}",
+    '"https://a.com/?q="x""': f'{t.ooq}https://a.com/?q="x"{t.coq}',
+    'See (https://a.com/?q="x").': 'See (https://a.com/?q="x").',
+}
 
 # Test filenames - should be excluded from processing
 # From JS: filenames array
@@ -311,7 +343,7 @@ class TestExcludeExceptions:
         result = exclude_exceptions(text)
         assert email not in result["processed_text"]
         assert email in result["exceptions"]
-        assert "{{typopo__exception-0}}" in result["processed_text"]
+        assert get_exception_marker(0) in result["processed_text"]
 
     @pytest.mark.parametrize("url", URLS)
     def test_exclude_url(self, url):
@@ -320,7 +352,7 @@ class TestExcludeExceptions:
         result = exclude_exceptions(text)
         assert url not in result["processed_text"]
         assert url in result["exceptions"]
-        assert "{{typopo__exception-0}}" in result["processed_text"]
+        assert get_exception_marker(0) in result["processed_text"]
 
     @pytest.mark.parametrize("filename", FILENAMES)
     def test_exclude_filename(self, filename):
@@ -329,7 +361,7 @@ class TestExcludeExceptions:
         result = exclude_exceptions(text)
         assert filename not in result["processed_text"]
         assert filename in result["exceptions"]
-        assert "{{typopo__exception-0}}" in result["processed_text"]
+        assert get_exception_marker(0) in result["processed_text"]
 
     def test_exclude_multiple_exceptions(self):
         """Multiple exceptions should get unique placeholders."""
@@ -345,9 +377,9 @@ class TestExcludeExceptions:
         assert "file.pdf" not in result["processed_text"]
 
         # Placeholders should be present
-        assert "{{typopo__exception-0}}" in result["processed_text"]
-        assert "{{typopo__exception-1}}" in result["processed_text"]
-        assert "{{typopo__exception-2}}" in result["processed_text"]
+        assert get_exception_marker(0) in result["processed_text"]
+        assert get_exception_marker(1) in result["processed_text"]
+        assert get_exception_marker(2) in result["processed_text"]
 
     def test_no_exceptions(self):
         """Text without exceptions should remain unchanged."""
@@ -364,13 +396,27 @@ class TestExcludeExceptions:
         assert result["exceptions"] == []
 
 
+class TestUrlBoundaries:
+    """Tests for where a URL ends."""
+
+    @pytest.mark.parametrize(("text", "expected"), URL_BOUNDARIES.items())
+    def test_finds_url(self, text, expected):
+        result = exclude_exceptions(text)
+        assert result["exceptions"] == expected
+        assert place_exceptions(result["processed_text"], result["exceptions"]) == text
+
+    @pytest.mark.parametrize("url", URLS_WITH_QUOTES)
+    def test_keeps_url_whole(self, url):
+        assert exclude_exceptions(url)["exceptions"] == [url]
+
+
 class TestPlaceExceptions:
     """Tests for restoring exceptions back into text."""
 
     @pytest.mark.parametrize("email", EMAILS)
     def test_restore_email(self, email):
         """Placeholders should be replaced with original emails."""
-        placeholder_text = "Contact: {{typopo__exception-0}} for info."
+        placeholder_text = f"Contact: {get_exception_marker(0)} for info."
         exceptions = [email]
         result = place_exceptions(placeholder_text, exceptions)
         assert result == f"Contact: {email} for info."
@@ -378,7 +424,7 @@ class TestPlaceExceptions:
     @pytest.mark.parametrize("url", URLS)
     def test_restore_url(self, url):
         """Placeholders should be replaced with original URLs."""
-        placeholder_text = "Visit {{typopo__exception-0}} for more."
+        placeholder_text = f"Visit {get_exception_marker(0)} for more."
         exceptions = [url]
         result = place_exceptions(placeholder_text, exceptions)
         assert result == f"Visit {url} for more."
@@ -386,7 +432,7 @@ class TestPlaceExceptions:
     @pytest.mark.parametrize("filename", FILENAMES)
     def test_restore_filename(self, filename):
         """Placeholders should be replaced with original filenames."""
-        placeholder_text = "Open {{typopo__exception-0}} to edit."
+        placeholder_text = f"Open {get_exception_marker(0)} to edit."
         exceptions = [filename]
         result = place_exceptions(placeholder_text, exceptions)
         assert result == f"Open {filename} to edit."
@@ -394,7 +440,7 @@ class TestPlaceExceptions:
     def test_restore_multiple_exceptions(self):
         """Multiple placeholders should be restored correctly."""
         placeholder_text = (
-            "Email {{typopo__exception-0}} or visit {{typopo__exception-1}} and download {{typopo__exception-2}}"
+            f"Email {get_exception_marker(0)} or visit {get_exception_marker(1)} and download {get_exception_marker(2)}"
         )
         exceptions = ["john@test.com", "http://example.com", "file.pdf"]
         result = place_exceptions(placeholder_text, exceptions)
@@ -444,125 +490,6 @@ class TestExcludeAndRestoreRoundTrip:
         excluded = exclude_exceptions(original)
         # Just check that exceptions are extracted
         assert len(excluded["exceptions"]) >= 1
-
-
-class TestCollectExceptions:
-    """Tests for the _collect_exceptions helper function."""
-
-    def test_collect_email_matches(self):
-        """Should find all email matches in text."""
-        pattern = re.compile(EMAIL_PATTERN, re.IGNORECASE)
-        text = "Contact john@example.com and jane@test.org for details."
-        exceptions = []
-        _collect_exceptions(text, pattern, exceptions)
-        assert len(exceptions) == 2
-        assert "john@example.com" in exceptions
-        assert "jane@test.org" in exceptions
-
-    def test_collect_url_matches(self):
-        """Should find all URL matches in text."""
-        pattern = re.compile(URL_PATTERN, re.IGNORECASE)
-        text = "Visit http://example.com or https://test.org for more."
-        exceptions = []
-        _collect_exceptions(text, pattern, exceptions)
-        assert len(exceptions) >= 2
-
-    def test_collect_filename_matches(self):
-        """Should find all filename matches in text."""
-        pattern = re.compile(FILENAME_PATTERN, re.IGNORECASE)
-        text = "Edit script.py and download report.pdf to proceed."
-        exceptions = []
-        _collect_exceptions(text, pattern, exceptions)
-        assert len(exceptions) == 2
-        assert "script.py" in exceptions
-        assert "report.pdf" in exceptions
-
-    def test_collect_no_matches(self):
-        """Should return empty list when no matches found."""
-        pattern = re.compile(EMAIL_PATTERN, re.IGNORECASE)
-        text = "This text has no email addresses."
-        exceptions = []
-        result = _collect_exceptions(text, pattern, exceptions)
-        assert result == []
-
-    def test_collect_appends_to_existing_list(self):
-        """Should append to existing exceptions list, not replace it."""
-        pattern = re.compile(EMAIL_PATTERN, re.IGNORECASE)
-        text = "Contact john@example.com"
-        exceptions = ["existing@item.com"]
-        _collect_exceptions(text, pattern, exceptions)
-        assert len(exceptions) == 2
-        assert "existing@item.com" in exceptions
-        assert "john@example.com" in exceptions
-
-    def test_collect_uppercase_email(self):
-        """Should find uppercase email matches."""
-        pattern = re.compile(EMAIL_PATTERN, re.IGNORECASE)
-        text = "Contact JOHN@EXAMPLE.COM for details."
-        exceptions = []
-        _collect_exceptions(text, pattern, exceptions)
-        assert len(exceptions) == 1
-        assert "JOHN@EXAMPLE.COM" in exceptions
-
-
-class TestReplaceWithPlaceholders:
-    """Tests for the _replace_with_placeholders helper function."""
-
-    def test_replace_single_exception(self):
-        """Should replace a single exception with a placeholder."""
-        text = "Contact john@example.com for info."
-        exceptions = ["john@example.com"]
-        result = _replace_with_placeholders(text, exceptions)
-        assert result == "Contact {{typopo__exception-0}} for info."
-
-    def test_replace_multiple_exceptions(self):
-        """Should replace multiple exceptions with numbered placeholders."""
-        text = "Email john@test.com or visit http://example.com and download file.pdf"
-        exceptions = ["john@test.com", "http://example.com", "file.pdf"]
-        result = _replace_with_placeholders(text, exceptions)
-        assert "{{typopo__exception-0}}" in result
-        assert "{{typopo__exception-1}}" in result
-        assert "{{typopo__exception-2}}" in result
-        assert "john@test.com" not in result
-        assert "http://example.com" not in result
-        assert "file.pdf" not in result
-
-    def test_replace_preserves_surrounding_text(self):
-        """Should preserve text around replaced exceptions."""
-        text = "Start john@example.com middle test@test.org end."
-        exceptions = ["john@example.com", "test@test.org"]
-        result = _replace_with_placeholders(text, exceptions)
-        assert result.startswith("Start ")
-        assert " middle " in result
-        assert result.endswith(" end.")
-
-    def test_replace_empty_exceptions(self):
-        """Should return original text when exceptions list is empty."""
-        text = "No exceptions here."
-        exceptions = []
-        result = _replace_with_placeholders(text, exceptions)
-        assert result == text
-
-    def test_replace_only_first_occurrence(self):
-        """Should replace only the first occurrence of each exception."""
-        text = "john@test.com and john@test.com again"
-        exceptions = ["john@test.com"]
-        result = _replace_with_placeholders(text, exceptions)
-        # First occurrence replaced, second one remains
-        assert "{{typopo__exception-0}}" in result
-        assert "john@test.com" in result
-        assert result.count("{{typopo__exception-0}}") == 1
-
-    def test_replace_preserves_order(self):
-        """Placeholders should be numbered in order of exceptions list."""
-        text = "a http://first.com b http://second.com c http://third.com d"
-        exceptions = ["http://first.com", "http://second.com", "http://third.com"]
-        result = _replace_with_placeholders(text, exceptions)
-        # Verify ordering by checking placeholder positions
-        pos0 = result.find("{{typopo__exception-0}}")
-        pos1 = result.find("{{typopo__exception-1}}")
-        pos2 = result.find("{{typopo__exception-2}}")
-        assert pos0 < pos1 < pos2
 
 
 class TestExceptionsComprehensive:

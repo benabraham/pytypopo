@@ -18,6 +18,7 @@ from tests.punctuation.quotes.test_leftovers import LEFTOVERS_SET
 from tests.punctuation.quotes.test_pairs import PAIRS_SET
 from tests.punctuation.quotes.test_primes import PRIMES_SET
 from tests.punctuation.quotes.test_surroundings import SURROUNDINGS_SET
+from tests.words.test_exceptions import URL_SET
 
 # All supported locales
 ALL_LOCALES = ["en-us", "de-de", "cs", "sk", "rue"]
@@ -218,6 +219,18 @@ class TestExceptions:
     def test_exceptions_preserved(self, input_text, expected, locale):
         result = fix_typos(input_text, locale)
         assert result == expected
+
+
+class TestUrls:
+    """URLs stay as typed, including the quotes in them, and quotes around a URL are fixed."""
+
+    @parametrize_locales(lambda locale_name: transform_test_set(URL_SET, locale_name))
+    def test_default_config(self, locale_name, text, expected):
+        assert fix_typos(text, locale_name) == expected
+
+    @parametrize_locales(lambda locale_name: transform_test_set(URL_SET, locale_name))
+    def test_keep_lines(self, locale_name, text, expected):
+        assert fix_typos(text, locale_name, remove_lines=False) == expected
 
 
 class TestApostrophes:
